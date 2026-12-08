@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b16"><meta name="description" content="ASSIS AI — seu assistente inteligente.">
+<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css">
+<title>ASSIS AI</title>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand"><div class="brand-mark">A</div><div><b>ASSIS<span> AI</span></b><small>INTELIGÊNCIA ARTIFICIAL</small></div></div>
+<button class="new-chat" id="newChat">＋ Nova conversa</button>
+<div class="side-label">RECENTES</div><div id="history" class="history"><p class="empty-history">Suas conversas aparecerão aqui.</p></div>
+<div class="side-bottom"><button id="settingsBtn" class="side-action">⚙ Configurações</button><div class="profile"><div class="avatar">A</div><div><b>Meu ASSIS AI</b><small>Plano pessoal</small></div><span class="online"></span></div></div>
+</aside>
+<main class="main">
+<header class="topbar"><button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu">☰</button><div class="top-title"><span class="status-dot"></span> ASSIS AI <small>ONLINE</small></div><button class="icon-btn" id="clearBtn" title="Limpar conversa">⌫</button></header>
+<section class="conversation" id="conversation"><div class="welcome" id="welcome"><div class="orb"><div class="orb-core">A</div></div><p class="eyebrow">SEU ASSISTENTE PESSOAL</p><h1>Olá! Eu sou o <span>ASSIS AI.</span></h1><p class="welcome-copy">Estou aqui para ajudar você a criar, aprender, planejar e tirar suas ideias do papel.</p><div class="suggestions"><button class="suggestion">💡 Me dê ideias para um projeto</button><button class="suggestion">📚 Explique algo de forma simples</button><button class="suggestion">💻 Ajude com programação</button><button class="suggestion">✍️ Escreva um texto para mim</button></div></div><div id="messages" class="messages"></div></section>
+<footer class="composer-wrap"><form id="chatForm" class="composer"><textarea id="prompt" rows="1" placeholder="Converse com o ASSIS AI..." aria-label="Mensagem"></textarea><div class="composer-tools"><span>ASSIS AI pode cometer erros. Confira informações importantes.</span><button class="send-btn" id="sendBtn" type="submit" aria-label="Enviar">➤</button></div></form></footer>
+</main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="app.js"></script>
+</body></html>
