@@ -25,11 +25,19 @@ export default {
       const body = await request.json();
       const messages = Array.isArray(body.messages) ? body.messages.slice(-20) : [];
       const contents = messages
-        .filter(m => ["user", "assistant"].includes(m.role) && typeof m.text === "string")
-        .map(m => ({
-          role: m.role === "assistant" ? "model" : "user",
-          parts: [{ text: m.text.slice(0, 6000) }]
-        }));
+        .filter(m => ["user", "assistant"].includes(m.role) && (typeof m.text === "string" || m.image))
+        .map(m => {
+          const parts = [];
+          if (typeof m.text === "string" && m.text.trim()) parts.push({ text: m.text.slice(0, 6000) });
+          if (m.image && m.role === "user" && typeof m.image.data === "string" && m.image.data.length <= 5600000 && ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(m.image.mimeType)) {
+            parts.push({ inlineData: { mimeType: m.image.mimeType, data: m.image.data } });
+          }
+          return {
+            role: m.role === "assistant" ? "model" : "user",
+            parts
+          };
+        })
+        .filter(m => m.parts.length);
 
       if (!contents.length || contents[contents.length - 1].role !== "user") {
         return new Response(JSON.stringify({ error: "Envie uma mensagem." }), { status: 400, headers });
