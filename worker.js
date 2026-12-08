@@ -4,39 +4,72 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type",
   "Content-Type": "application/json; charset=utf-8"
 };
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
-    const headers = { ...CORS_HEADERS, "Access-Control-Allow-Origin": origin === "https://deassis2025.github.io" ? origin : "null" };
+    const headers = {
+      ...CORS_HEADERS,
+      "Access-Control-Allow-Origin": origin === "https://deassis2025.github.io" ? origin : "null"
+    };
+
     if (request.method === "OPTIONS") return new Response(null, { headers });
-    if (request.method !== "POST") return new Response(JSON.stringify({ error: "Método não permitido." }), { status: 405, headers });
-    if (!env.GROQ_API_KEY) return new Response(JSON.stringify({ error: "Configure o segredo GROQ_API_KEY no Cloudflare." }), { status: 500, headers });
+    if (request.method !== "POST") {
+      return new Response(JSON.stringify({ error: "Método não permitido." }), { status: 405, headers });
+    }
+    if (!env.GEMINI_API_KEY) {
+      return new Response(JSON.stringify({ error: "Configure o segredo GEMINI_API_KEY no Cloudflare." }), { status: 500, headers });
+    }
+
     try {
       const body = await request.json();
       const messages = Array.isArray(body.messages) ? body.messages.slice(-20) : [];
-      const safeMessages = messages
+      const contents = messages
         .filter(m => ["user", "assistant"].includes(m.role) && typeof m.text === "string")
-        .map(m => ({ role: m.role, content: m.text.slice(0, 6000) }));
-      if (!safeMessages.length) return new Response(JSON.stringify({ error: "Envie uma mensagem." }), { status: 400, headers });
-      const upstream = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: { "Authorization": "Bearer " + env.GROQ_API_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "openai/gpt-oss-20b",
-          temperature: 0.7,
-          max_completion_tokens: 1200,
-          messages: [
-            { role: "system", content: "Você é ASSIS AI, um assistente prestativo, amigável e inteligente. Responda em português brasileiro por padrão. Explique com clareza, seja honesto sobre incertezas e nunca invente capacidades ou informações." },
-            ...safeMessages
-          ]
-        })
-      });
+        .map(m => ({
+          role: m.role === "assistant" ? "model" : "user",
+          parts: [{ text: m.text.slice(0, 6000) }]
+        }));
+
+      if (!contents.length || contents[contents.length - 1].role !== "user") {
+        return new Response(JSON.stringify({ error: "Envie uma mensagem." }), { status: 400, headers });
+      }
+
+      const upstream = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        {
+          method: "POST",
+          headers: {
+            "x-goog-api-key": env.GEMINI_API_KEY,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: "Você é ASSIS AI, um assistente prestativo, amigável e inteligente. Responda em português brasileiro por padrão. Explique com clareza, seja honesto sobre incertezas e nunca invente capacidades ou informações." }]
+            },
+            contents,
+            generationConfig: { temperature: 0.7, maxOutputTokens: 1200 }
+          })
+        }
+      );
+
       const data = await upstream.json();
-      if (!upstream.ok) return new Response(JSON.stringify({ error: data.error?.message || "O provedor de IA recusou a solicitação." }), { status: upstream.status, headers });
-      const reply = data.choices?.[0]?.message?.content;
-      if (!reply) return new Response(JSON.stringify({ error: "A IA não retornou texto." }), { status: 502, headers });
+      if (!upstream.ok) {
+        return new Response(JSON.stringify({
+          error: data.error?.message || "O Google Gemini recusou a solicitação."
+        }), { status: upstream.status, headers });
+      }
+
+      const reply = data.candidates?.[0]?.content?.parts
+        ?.map(part => part.text || "")
+        .join("")
+        .trim();
+
+      if (!reply) {
+        return new Response(JSON.stringify({ error: "O Gemini não retornou texto." }), { status: 502, headers });
+      }
       return new Response(JSON.stringify({ reply }), { headers });
-    } catch (error) {
+    } catch {
       return new Response(JSON.stringify({ error: "Falha ao processar a solicitação." }), { status: 500, headers });
     }
   }
