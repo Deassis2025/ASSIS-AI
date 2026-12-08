@@ -6,10 +6,8 @@ function addMessage(role,text){
  const el=document.createElement('div');el.className='message '+role;
  const av=document.createElement('div');av.className='message-avatar';av.textContent=role==='user'?'Você':'A';
  const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=text;
- if(role==='assistant'){const speak=document.createElement('button');speak.className='speak-btn';speak.type='button';speak.title='Ouvir resposta';speak.textContent='🔊';speak.onclick=()=>speakText(text);bubble.append(document.createElement('br'),speak)}
  el.append(av,bubble);messages.append(el);$('#conversation').scrollTop=$('#conversation').scrollHeight;return bubble;
 }
-function speakText(text){if(!('speechSynthesis'in window)){toast('Leitura de voz não disponível neste navegador.');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='pt-BR';speechSynthesis.speak(u)}
 function cleanMessages(list){return list.map(m=>({role:m.role,text:m.text||''}))}
 function renderHistory(){historyBox.innerHTML='';chats.slice().reverse().forEach((c,i)=>{const el=document.createElement('div');el.className='history-item';el.textContent=c.title;el.onclick=()=>loadChat(chats.length-1-i);historyBox.append(el)});if(!chats.length)historyBox.innerHTML='<p class="empty-history">Suas conversas aparecerão aqui.</p>'}
 function saveChat(){
@@ -40,7 +38,6 @@ async function send(text){
   const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(`Servidor HTTP ${res.status}: ${data.error||'falha no servidor'}`);
   if(!data.reply)throw new Error(data.error||'O servidor não retornou resposta.');
   bubble.textContent=data.reply;
-  const speak=document.createElement('button');speak.className='speak-btn';speak.type='button';speak.title='Ouvir resposta';speak.textContent='🔊';speak.onclick=()=>speakText(data.reply);bubble.append(document.createElement('br'),speak);
   current.push({role:'assistant',text:data.reply});saveChat();
  }catch(e){bubble.textContent='Não consegui conectar ao ASSIS AI: '+(e.message||'erro desconhecido')+'.';current.pop();current.push({role:'assistant',text:bubble.textContent});saveChat()}
  finally{busy=false;$('#sendBtn').disabled=false;promptBox.focus()}
